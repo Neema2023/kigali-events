@@ -1,0 +1,24 @@
+{
+    "events": [{
+            "id": 1,
+            "title": "Car-Free Day",
+            "date": "2026-12-06",
+            "venue": "KN 5 Rd",
+            "capacity": 500
+        },
+        {
+            "id": 2,
+            "title": "Kigali Tech Meetup",
+            "date": "2026-12-10",
+            "venue": "Norrsken House",
+            "capacity": 80
+        },
+        {
+            "id": 3,
+            "title": "Umuganda Clean-up",
+            "date": "2026-12-26",
+            "venue": "Kimironko",
+            "capacity": 200
+        }
+    ]
+}
