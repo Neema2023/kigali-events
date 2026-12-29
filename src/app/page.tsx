@@ -1,433 +1,312 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 
-const events = [
-  {
-    id: 1,
-    title: "Kigali Tech Summit 2027",
-    category: "Technology",
-    date: "January 15, 2027",
-    time: "09:00 AM",
-    location: "Kigali Convention Centre",
-    price: "15,000 RWF",
-    image: "💻",
-    color: "bg-orange-100",
-    featured: true,
-  },
-  {
-    id: 2,
-    title: "Kigali Music Festival",
-    category: "Music",
-    date: "January 20, 2027",
-    time: "06:00 PM",
-    location: "BK Arena, Kigali",
-    price: "10,000 RWF",
-    image: "🎵",
-    color: "bg-rose-100",
-    featured: false,
-  },
-  {
-    id: 3,
-    title: "Business Networking Night",
-    category: "Business",
-    date: "January 25, 2027",
-    time: "05:00 PM",
-    location: "Kigali Heights",
-    price: "Free",
-    image: "🤝",
-    color: "bg-amber-100",
-    featured: false,
-  },
-  {
-    id: 4,
-    title: "Creative Arts Exhibition",
-    category: "Arts",
-    date: "February 02, 2027",
-    time: "10:00 AM",
-    location: "Inema Arts Centre",
-    price: "5,000 RWF",
-    image: "🎨",
-    color: "bg-emerald-100",
-    featured: false,
-  },
-  {
-    id: 5,
-    title: "Kigali Food Experience",
-    category: "Food",
-    date: "February 10, 2027",
-    time: "12:00 PM",
-    location: "Kigali City",
-    price: "8,000 RWF",
-    image: "🍽️",
-    color: "bg-yellow-100",
-    featured: false,
-  },
-  {
-    id: 6,
-    title: "Startup Founders Meetup",
-    category: "Business",
-    date: "February 18, 2027",
-    time: "04:00 PM",
-    location: "Norrsken House Kigali",
-    price: "Free",
-    image: "🚀",
-    color: "bg-orange-100",
-    featured: false,
-  },
-];
+type Event = {
+  id: number;
+  title: string;
+  description: string | null;
+  category: string;
+  event_date: string;
+  event_time: string | null;
+  location: string;
+  price: number | string;
+  image_url: string | null;
+};
 
 const categories = [
   "All",
   "Technology",
   "Music",
   "Business",
-  "Arts",
+  "Art",
   "Food",
 ];
 
-export default function Home() {
+export default function HomePage() {
+  const [events, setEvents] = useState<Event[]>([]);
   const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState("All");
+  const [category, setCategory] = useState("All");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchEvents() {
+      try {
+        const response = await fetch("/api/events", {
+          cache: "no-store",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.message || "Failed to load events.");
+        }
+
+        setEvents(data.events || []);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Something went wrong."
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchEvents();
+  }, []);
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
       const matchesSearch =
         event.title.toLowerCase().includes(search.toLowerCase()) ||
-        event.location.toLowerCase().includes(search.toLowerCase());
+        event.location.toLowerCase().includes(search.toLowerCase()) ||
+        event.category.toLowerCase().includes(search.toLowerCase());
 
       const matchesCategory =
-        activeCategory === "All" ||
-        event.category === activeCategory;
+        category === "All" || event.category === category;
 
       return matchesSearch && matchesCategory;
     });
-  }, [search, activeCategory]);
+  }, [events, search, category]);
+
+ function formatDate(date?: string | null) {
+  if (!date) {
+    return "Date not available";
+  }
+
+  const parsedDate = new Date(`${date.slice(0, 10)}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Date not available";
+  }
+
+  return parsedDate.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+  function formatPrice(price: number | string) {
+    return `${Number(price).toLocaleString()} RWF`;
+  }
 
   return (
     <main className="min-h-screen bg-[#FFF8F1] text-[#34302F]">
-
-      {/* NAVIGATION */}
-      <nav className="sticky top-0 z-50 border-b border-[#EADFD5] bg-[#FFF8F1]/95 backdrop-blur">
+      {/* Navigation */}
+      <nav className="border-b border-[#EADFD5] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
+          <Link href="/" className="text-2xl font-bold text-[#9F3548]">
+            KigaliEvents
+          </Link>
 
-          <a href="#" className="text-2xl font-extrabold tracking-tight text-[#9F3548]">
-            KigaliEvents<span className="text-[#E8A078]">.</span>
-          </a>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="font-medium text-[#34302F] hover:text-[#9F3548]"
+            >
+              Home
+            </Link>
 
-          <div className="hidden items-center gap-8 text-sm font-medium md:flex">
-            <a href="#" className="text-[#9F3548]">Home</a>
-            <a href="#events" className="transition hover:text-[#9F3548]">
-              Explore Events
-            </a>
-            <a href="#about" className="transition hover:text-[#9F3548]">
-              About
-            </a>
+            <Link
+              href="/events/new"
+              className="rounded-lg bg-[#9F3548] px-5 py-3 font-semibold text-white transition hover:bg-[#792838]"
+            >
+              + Create Event
+            </Link>
           </div>
-
-          <button className="rounded-full bg-[#9F3548] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#792838]">
-            Sign In
-          </button>
-
         </div>
       </nav>
 
-      {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-[#9F3548] px-6 py-24 text-white md:py-32">
-
-        <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-[#E8A078]/20 blur-3xl" />
-        <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-[#E8A078]/20 blur-3xl" />
-
-        <div className="relative mx-auto max-w-5xl text-center">
-
-          <span className="inline-block rounded-full border border-white/30 bg-white/10 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-[#FFE0C9]">
-            Discover Kigali · Experience Rwanda
-          </span>
-
-          <h1 className="mx-auto mt-8 max-w-4xl text-4xl font-extrabold leading-tight md:text-6xl">
-            Discover Amazing Events.
-            <span className="block text-[#F2B28F]">
-              Create Unforgettable Memories.
-            </span>
-          </h1>
-
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-white/80 md:text-lg">
-            Find exciting events, connect with amazing people and
-            experience the best of Kigali. Your next unforgettable
-            experience starts here.
+      {/* Hero */}
+      <section className="bg-[#9F3548] px-6 py-16 text-center text-white">
+        <div className="mx-auto max-w-3xl">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-[#F7D7C5]">
+            Discover what's happening
           </p>
 
-          {/* SEARCH */}
-          <div className="mx-auto mt-10 flex max-w-2xl flex-col gap-3 rounded-2xl bg-white p-3 shadow-2xl sm:flex-row">
+          <h1 className="mb-5 text-4xl font-bold md:text-5xl">
+            Discover Events in Kigali
+          </h1>
 
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search events or locations..."
-              className="min-w-0 flex-1 rounded-xl px-5 py-4 text-sm text-[#34302F] outline-none placeholder:text-gray-400"
-            />
+          <p className="text-lg text-white/90">
+            Find exciting events, connect with people, and experience the
+            best of Kigali.
+          </p>
 
+          <Link
+            href="/events/new"
+            className="mt-8 inline-block rounded-lg bg-white px-7 py-3 font-bold text-[#9F3548] transition hover:bg-[#F7D7C5]"
+          >
+            Create an Event
+          </Link>
+        </div>
+      </section>
+
+      {/* Events */}
+      <section className="mx-auto max-w-7xl px-6 py-12">
+        <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+          <div>
+            <p className="mb-2 font-semibold text-[#E8A078]">
+              EXPLORE KIGALI
+            </p>
+            <h2 className="text-3xl font-bold text-[#34302F]">
+              Upcoming Events
+            </h2>
+            <p className="mt-2 text-[#77706C]">
+              Find your next experience in Kigali.
+            </p>
+          </div>
+
+          <Link
+            href="/events/new"
+            className="rounded-lg bg-[#9F3548] px-5 py-3 text-center font-semibold text-white transition hover:bg-[#792838]"
+          >
+            + Add New Event
+          </Link>
+        </div>
+
+        {/* Search */}
+        <div className="mb-6">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search events by name, location, or category..."
+            className="w-full rounded-xl border border-[#EADFD5] bg-white px-5 py-4 text-[#34302F] outline-none placeholder:text-[#99918C] focus:border-[#9F3548] focus:ring-2 focus:ring-[#9F3548]/20"
+          />
+        </div>
+
+        {/* Category filters */}
+        <div className="mb-8 flex flex-wrap gap-3">
+          {categories.map((item) => (
             <button
-              onClick={() =>
-                document.getElementById("events")?.scrollIntoView({
-                  behavior: "smooth",
-                })
-              }
-              className="rounded-xl bg-[#9F3548] px-8 py-4 font-semibold text-white transition hover:bg-[#792838]"
+              key={item}
+              onClick={() => setCategory(item)}
+              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
+                category === item
+                  ? "bg-[#9F3548] text-white"
+                  : "border border-[#EADFD5] bg-white text-[#34302F] hover:border-[#9F3548] hover:text-[#9F3548]"
+              }`}
             >
-              Search Events
+              {item}
             </button>
-
-          </div>
-
-          <div className="mt-8 flex flex-wrap justify-center gap-8 text-sm text-white/80">
-            <span>✦ Discover local experiences</span>
-            <span>✦ Connect with communities</span>
-            <span>✦ Create memories</span>
-          </div>
-
+          ))}
         </div>
-      </section>
 
-      {/* INTRODUCTION */}
-      <section className="mx-auto max-w-7xl px-6 py-16">
+        {/* Loading */}
+        {loading && (
+          <p className="py-12 text-center text-[#77706C]">
+            Loading events...
+          </p>
+        )}
 
-        <div className="grid gap-8 md:grid-cols-3">
+        {/* Error */}
+        {!loading && error && (
+          <p className="rounded-xl bg-red-100 p-5 text-center text-red-700">
+            {error}
+          </p>
+        )}
 
-          <div>
-            <p className="text-3xl font-extrabold text-[#9F3548]">01</p>
-            <h3 className="mt-3 text-lg font-bold">Discover</h3>
-            <p className="mt-2 text-sm leading-7 text-[#77706C]">
-              Find exciting events and experiences happening around Kigali.
+        {/* Empty state */}
+        {!loading && !error && filteredEvents.length === 0 && (
+          <div className="rounded-2xl border border-[#EADFD5] bg-white px-6 py-16 text-center">
+            <h3 className="text-xl font-bold text-[#34302F]">
+              No events found
+            </h3>
+            <p className="mt-2 text-[#77706C]">
+              Try another search or create a new event.
             </p>
+            <Link
+              href="/events/new"
+              className="mt-5 inline-block rounded-lg bg-[#9F3548] px-6 py-3 font-semibold text-white hover:bg-[#792838]"
+            >
+              Create Event
+            </Link>
           </div>
+        )}
 
-          <div>
-            <p className="text-3xl font-extrabold text-[#9F3548]">02</p>
-            <h3 className="mt-3 text-lg font-bold">Connect</h3>
-            <p className="mt-2 text-sm leading-7 text-[#77706C]">
-              Meet people, build connections and become part of the community.
-            </p>
-          </div>
-
-          <div>
-            <p className="text-3xl font-extrabold text-[#9F3548]">03</p>
-            <h3 className="mt-3 text-lg font-bold">Experience</h3>
-            <p className="mt-2 text-sm leading-7 text-[#77706C]">
-              Book your place and enjoy memorable moments.
-            </p>
-          </div>
-
-        </div>
-      </section>
-
-      {/* EVENTS SECTION */}
-      <section id="events" className="bg-white px-6 py-20">
-
-        <div className="mx-auto max-w-7xl">
-
-          <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-
-            <div>
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#B76A55]">
-                What's happening
-              </p>
-
-              <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">
-                Upcoming Events
-              </h2>
-
-              <p className="mt-3 text-[#77706C]">
-                Explore experiences you don't want to miss.
-              </p>
-            </div>
-
-            <span className="text-sm font-medium text-[#9F3548]">
-              {filteredEvents.length} events found
-            </span>
-
-          </div>
-
-          {/* CATEGORY FILTERS */}
-          <div className="mb-10 flex flex-wrap gap-3">
-
-            {categories.map((category) => (
-              <button
-                key={category}
-                onClick={() => setActiveCategory(category)}
-                className={`rounded-full px-5 py-3 text-sm font-semibold transition ${
-                  activeCategory === category
-                    ? "bg-[#9F3548] text-white"
-                    : "border border-[#EADFD5] bg-[#FFF8F1] text-[#625A55] hover:border-[#9F3548] hover:text-[#9F3548]"
-                }`}
-              >
-                {category}
-              </button>
-            ))}
-
-          </div>
-
-          {/* EVENT CARDS */}
+        {/* Event cards */}
+        {!loading && !error && filteredEvents.length > 0 && (
           <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-
             {filteredEvents.map((event) => (
               <article
                 key={event.id}
-                className="group overflow-hidden rounded-2xl border border-[#EFE7DF] bg-white transition duration-300 hover:-translate-y-2 hover:shadow-xl"
+                className="overflow-hidden rounded-2xl border border-[#EADFD5] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
               >
+                {event.image_url ? (
+                  <img
+                    src={event.image_url}
+                    alt={event.title}
+                    className="h-48 w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-48 items-center justify-center bg-[#F7E8DE] text-6xl">
+                    🎉
+                  </div>
+                )}
 
-                <div className={`${event.color} relative flex h-52 items-center justify-center`}>
-
-                  <span className="text-8xl transition duration-300 group-hover:scale-110">
-                    {event.image}
-                  </span>
-
-                  {event.featured && (
-                    <span className="absolute left-5 top-5 rounded-full bg-[#9F3548] px-4 py-2 text-xs font-bold text-white">
-                      FEATURED
-                    </span>
-                  )}
-
-                  <span className="absolute bottom-4 right-4 rounded-lg bg-white/90 px-3 py-2 text-xs font-bold text-[#9F3548]">
+                <div className="p-6">
+                  <span className="inline-block rounded-full bg-[#F7E8DE] px-3 py-1 text-xs font-bold text-[#9F3548]">
                     {event.category}
                   </span>
 
-                </div>
-
-                <div className="p-6">
-
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#B76A55]">
-                    {event.date}
-                  </p>
-
-                  <h3 className="mt-3 text-xl font-bold transition group-hover:text-[#9F3548]">
+                  <h3 className="mt-4 text-xl font-bold text-[#34302F]">
                     {event.title}
                   </h3>
 
-                  <div className="mt-5 space-y-3 text-sm text-[#77706C]">
+                  <p className="mt-2 line-clamp-2 text-sm text-[#77706C]">
+                    {event.description || "Join us for this exciting event."}
+                  </p>
 
-                    <p>📍 {event.location}</p>
-                    <p>🕒 {event.time}</p>
+                  <div className="mt-5 space-y-3 text-sm text-[#55504D]">
+                    <p>
+                      <span className="mr-2">📅</span>
+                      {formatDate(event.event_date)}
+                    </p>
 
-                  </div>
-
-                  <div className="mt-6 flex items-center justify-between border-t border-[#EFE7DF] pt-5">
-
-                    <div>
-                      <p className="text-xs text-[#99908A]">Ticket price</p>
-                      <p className="mt-1 font-extrabold text-[#9F3548]">
-                        {event.price}
+                    {event.event_time && (
+                      <p>
+                        <span className="mr-2">🕒</span>
+                        {event.event_time}
                       </p>
-                    </div>
+                    )}
 
-                    <button className="rounded-xl bg-[#9F3548] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#792838]">
-                      View Details
-                    </button>
-
+                    <p>
+                      <span className="mr-2">📍</span>
+                      {event.location}
+                    </p>
                   </div>
 
+                  <div className="mt-6 flex items-center justify-between border-t border-[#EADFD5] pt-5">
+                    <span className="font-bold text-[#9F3548]">
+                      {formatPrice(event.price)}
+                    </span>
+
+                    <Link
+                      href={`/events/${event.id}`}
+                      className="font-semibold text-[#9F3548] hover:text-[#792838]"
+                    >
+                      View Details →
+                    </Link>
+                  </div>
                 </div>
               </article>
             ))}
-
           </div>
-
-          {filteredEvents.length === 0 && (
-            <div className="py-20 text-center">
-              <p className="text-5xl">🔎</p>
-              <h3 className="mt-5 text-xl font-bold">
-                No events found
-              </h3>
-              <p className="mt-2 text-[#77706C]">
-                Try another search or select a different category.
-              </p>
-
-              <button
-                onClick={() => {
-                  setSearch("");
-                  setActiveCategory("All");
-                }}
-                className="mt-6 rounded-xl bg-[#9F3548] px-6 py-3 text-white"
-              >
-                Clear Filters
-              </button>
-            </div>
-          )}
-
-        </div>
+        )}
       </section>
 
-      {/* CALL TO ACTION */}
-      <section className="bg-[#F3E5D9] px-6 py-20 text-center">
-
-        <div className="mx-auto max-w-3xl">
-
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#9F3548]">
-            Be part of something amazing
-          </p>
-
-          <h2 className="mt-5 text-3xl font-extrabold md:text-4xl">
-            Have an event to share?
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-xl leading-8 text-[#77706C]">
-            Bring people together. Create experiences and share
-            your events with the Kigali community.
-          </p>
-
-          <button className="mt-8 rounded-xl bg-[#9F3548] px-8 py-4 font-bold text-white shadow-lg transition hover:bg-[#792838]">
-            Create an Event
-          </button>
-
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer id="about" className="bg-[#34302F] px-6 py-14 text-white">
-
-        <div className="mx-auto grid max-w-7xl gap-10 md:grid-cols-3">
-
-          <div>
-            <h2 className="text-2xl font-extrabold">
-              KigaliEvents<span className="text-[#E8A078]">.</span>
-            </h2>
-
-            <p className="mt-4 max-w-sm text-sm leading-7 text-white/60">
-              Your destination for discovering events, connecting
-              with people and experiencing the best of Kigali.
-            </p>
-          </div>
-
-          <div>
-            <h3 className="font-bold">Quick Links</h3>
-
-            <div className="mt-5 flex flex-col gap-3 text-sm text-white/60">
-              <a href="#" className="hover:text-[#E8A078]">Home</a>
-              <a href="#events" className="hover:text-[#E8A078]">Explore Events</a>
-              <a href="#about" className="hover:text-[#E8A078]">About Us</a>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="font-bold">Get in Touch</h3>
-
-            <div className="mt-5 space-y-3 text-sm text-white/60">
-              <p>📍 Kigali, Rwanda</p>
-              <p>✉️ info@kigalievents.rw</p>
-              <p>Discover. Connect. Experience.</p>
-            </div>
-          </div>
-
-        </div>
-
-        <div className="mx-auto mt-12 max-w-7xl border-t border-white/10 pt-7 text-center text-xs text-white/40">
-          © 2026 Kigali Events. All rights reserved.
-        </div>
-
+      {/* Footer */}
+      <footer className="mt-12 bg-[#34302F] px-6 py-8 text-center text-white">
+        <p className="font-semibold">KigaliEvents</p>
+        <p className="mt-2 text-sm text-white/70">
+          Discover. Connect. Experience Kigali.
+        </p>
       </footer>
-
     </main>
   );
 }
