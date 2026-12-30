@@ -1,5 +1,22 @@
 
 services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      API_URL: http://api:4000
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+
   api:
     image: node:22-alpine
     working_dir: /mock
@@ -8,6 +25,7 @@ services:
       - ./mock:/mock
     ports:
       - "4000:4000"
+    restart: unless-stopped
 
   db:
     image: postgres:16-alpine

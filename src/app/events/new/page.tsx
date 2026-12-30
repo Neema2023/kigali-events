@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -23,7 +23,7 @@ export default function NewEventPage() {
   const [error, setError] = useState("");
 
   function handleChange(
-    e: React.ChangeEvent<
+    e: ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >
   ) {
@@ -39,9 +39,33 @@ export default function NewEventPage() {
     e.preventDefault();
     setError("");
 
-    if (!form.title.trim() || !form.event_date || !form.location.trim()) {
-      setError("Please fill in the title, date, and location.");
+    // Validate required fields
+    if (
+      !form.title.trim() ||
+      !form.category ||
+      !form.event_date ||
+      !form.location.trim()
+    ) {
+      setError("Please fill in all required fields.");
       return;
+    }
+
+    // Validate price
+    const numericPrice = Number(form.price);
+
+    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+      setError("Please enter a valid ticket price.");
+      return;
+    }
+
+    // Validate image URL when provided
+    if (form.image_url.trim()) {
+      try {
+        new URL(form.image_url.trim());
+      } catch {
+        setError("Please enter a valid image URL.");
+        return;
+      }
     }
 
     try {
@@ -53,22 +77,32 @@ export default function NewEventPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          ...form,
           title: form.title.trim(),
+          description: form.description.trim(),
+          category: form.category,
+          eventDate: form.event_date,
+          eventTime: form.event_time || null,
           location: form.location.trim(),
-          price: Number(form.price),
+          price: numericPrice,
+          imageUrl: form.image_url.trim() || null,
         }),
       });
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Could not create the event.");
+        throw new Error(
+          data.message || "Could not create the event."
+        );
       }
 
+      // Redirect after successful creation
       router.push("/");
       router.refresh();
+
     } catch (err) {
+      console.error("Create event error:", err);
+
       setError(
         err instanceof Error
           ? err.message
@@ -80,30 +114,38 @@ export default function NewEventPage() {
   }
 
   const inputClass =
-    "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-black placeholder:text-gray-500 outline-none focus:border-[#9F3548] focus:ring-2 focus:ring-[#9F3548]/20";
+    "w-full rounded-lg border border-[#EADFD5] bg-white px-4 py-3 text-[#34302F] placeholder:text-[#99918C] outline-none transition focus:border-[#9F3548] focus:ring-2 focus:ring-[#9F3548]/20";
 
-  const labelClass = "mb-2 block font-semibold text-black";
+  const labelClass =
+    "mb-2 block font-semibold text-[#34302F]";
 
   return (
-    <main className="min-h-screen bg-[#FFF8F1] text-black">
+    <main className="min-h-screen bg-[#FFF8F1] text-[#34302F]">
+
       {/* Navigation */}
       <nav className="border-b border-[#EADFD5] bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-          <Link href="/" className="text-2xl font-bold text-[#9F3548]">
+
+          <Link
+            href="/"
+            className="text-2xl font-bold text-[#9F3548]"
+          >
             KigaliEvents
           </Link>
 
           <Link
             href="/"
-            className="font-semibold text-black transition hover:text-[#9F3548]"
+            className="font-semibold text-[#34302F] transition hover:text-[#9F3548]"
           >
             ← Back to Dashboard
           </Link>
+
         </div>
       </nav>
 
-      {/* Form */}
+      {/* Form Section */}
       <section className="mx-auto max-w-3xl px-6 py-12">
+
         <div className="mb-8">
           <p className="mb-2 font-semibold uppercase tracking-wider text-[#E8A078]">
             Share something exciting
@@ -122,8 +164,13 @@ export default function NewEventPage() {
           onSubmit={handleSubmit}
           className="space-y-6 rounded-2xl border border-[#EADFD5] bg-white p-6 shadow-sm md:p-8"
         >
+
+          {/* Error Message */}
           {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+            >
               {error}
             </div>
           )}
@@ -133,11 +180,13 @@ export default function NewEventPage() {
             <label htmlFor="title" className={labelClass}>
               Event Title *
             </label>
+
             <input
               id="title"
               name="title"
               type="text"
               required
+              maxLength={150}
               value={form.title}
               onChange={handleChange}
               placeholder="Enter event title"
@@ -150,10 +199,12 @@ export default function NewEventPage() {
             <label htmlFor="description" className={labelClass}>
               Description
             </label>
+
             <textarea
               id="description"
               name="description"
               rows={4}
+              maxLength={2000}
               value={form.description}
               onChange={handleChange}
               placeholder="Describe your event..."
@@ -166,6 +217,7 @@ export default function NewEventPage() {
             <label htmlFor="category" className={labelClass}>
               Category *
             </label>
+
             <select
               id="category"
               name="category"
@@ -185,12 +237,14 @@ export default function NewEventPage() {
             </select>
           </div>
 
-          {/* Date and time */}
+          {/* Date and Time */}
           <div className="grid gap-6 md:grid-cols-2">
+
             <div>
               <label htmlFor="event_date" className={labelClass}>
                 Event Date *
               </label>
+
               <input
                 id="event_date"
                 name="event_date"
@@ -206,6 +260,7 @@ export default function NewEventPage() {
               <label htmlFor="event_time" className={labelClass}>
                 Event Time
               </label>
+
               <input
                 id="event_time"
                 name="event_time"
@@ -215,6 +270,7 @@ export default function NewEventPage() {
                 className={inputClass}
               />
             </div>
+
           </div>
 
           {/* Location */}
@@ -222,11 +278,13 @@ export default function NewEventPage() {
             <label htmlFor="location" className={labelClass}>
               Location *
             </label>
+
             <input
               id="location"
               name="location"
               type="text"
               required
+              maxLength={200}
               value={form.location}
               onChange={handleChange}
               placeholder="e.g. Kigali Convention Centre"
@@ -239,6 +297,7 @@ export default function NewEventPage() {
             <label htmlFor="price" className={labelClass}>
               Ticket Price (RWF)
             </label>
+
             <input
               id="price"
               name="price"
@@ -249,6 +308,10 @@ export default function NewEventPage() {
               onChange={handleChange}
               className={inputClass}
             />
+
+            <p className="mt-2 text-sm text-[#77706C]">
+              Enter 0 if your event is free.
+            </p>
           </div>
 
           {/* Image URL */}
@@ -256,6 +319,7 @@ export default function NewEventPage() {
             <label htmlFor="image_url" className={labelClass}>
               Event Image URL
             </label>
+
             <input
               id="image_url"
               name="image_url"
@@ -269,6 +333,7 @@ export default function NewEventPage() {
 
           {/* Buttons */}
           <div className="flex flex-col gap-4 border-t border-[#EADFD5] pt-6 sm:flex-row">
+
             <button
               type="submit"
               disabled={loading}
@@ -279,13 +344,24 @@ export default function NewEventPage() {
 
             <Link
               href="/"
-              className="rounded-lg border border-gray-300 bg-white px-6 py-3 text-center font-semibold text-black transition hover:bg-gray-100"
+              className="rounded-lg border border-[#EADFD5] bg-white px-6 py-3 text-center font-semibold text-[#34302F] transition hover:bg-[#FFF8F1]"
             >
               Cancel
             </Link>
+
           </div>
+
         </form>
       </section>
+
+      {/* Footer */}
+      <footer className="mt-12 bg-[#34302F] px-6 py-8 text-center text-white">
+        <p className="font-semibold">KigaliEvents</p>
+        <p className="mt-2 text-sm text-white/70">
+          Discover. Connect. Experience Kigali.
+        </p>
+      </footer>
+
     </main>
   );
 }

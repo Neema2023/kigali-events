@@ -2,6 +2,8 @@
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
     const result = await pool.query(`
@@ -27,7 +29,7 @@ export async function GET() {
     console.error("Events GET error:", error);
 
     return NextResponse.json(
-      { success: false, message: "Failed to retrieve events" },
+      { success: false, message: "Failed to retrieve events." },
       { status: 500 }
     );
   }
@@ -37,30 +39,43 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    const {
-      title,
-      description,
-      category,
-      eventDate,
-      eventTime,
-      location,
-      price,
-      imageUrl,
-    } = body;
+    // Accept both camelCase and snake_case.
+    const title = body.title;
+    const description = body.description ?? "";
+    const category = body.category;
+    const eventDate = body.eventDate ?? body.event_date;
+    const eventTime = body.eventTime ?? body.event_time ?? null;
+    const location = body.location;
+    const price = body.price ?? 0;
+    const imageUrl = body.imageUrl ?? body.image_url ?? null;
 
     if (
-      !title?.trim() ||
-      !category?.trim() ||
-      !eventDate ||
-      !location?.trim()
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof category !== "string" ||
+      !category.trim() ||
+      typeof eventDate !== "string" ||
+      !eventDate.trim() ||
+      typeof location !== "string" ||
+      !location.trim()
     ) {
       return NextResponse.json(
-        { success: false, message: "Please fill in all required fields." },
+        {
+          success: false,
+          message: "Please fill in the title, category, date, and location.",
+        },
         { status: 400 }
       );
     }
 
-    const numericPrice = Number(price ?? 0);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
+      return NextResponse.json(
+        { success: false, message: "Please enter a valid event date." },
+        { status: 400 }
+      );
+    }
+
+    const numericPrice = Number(price);
 
     if (!Number.isFinite(numericPrice) || numericPrice < 0) {
       return NextResponse.json(
@@ -70,28 +85,38 @@ export async function POST(request: Request) {
     }
 
     const result = await pool.query(
-      `INSERT INTO events
-        (title, description, category, event_date, event_time, location, price, image_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING
-         id,
-         title,
-         description,
-         category,
-         event_date AS "eventDate",
-         event_time AS "eventTime",
-         location,
-         price,
-         image_url AS "imageUrl"`,
+      `INSERT INTO events (
+        title,
+        description,
+        category,
+        event_date,
+        event_time,
+        location,
+        price,
+        image_url
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING
+        id,
+        title,
+        description,
+        category,
+        event_date AS "eventDate",
+        event_time AS "eventTime",
+        location,
+        price,
+        image_url AS "imageUrl"`,
       [
         title.trim(),
-        description?.trim() || "",
+        typeof description === "string" ? description.trim() : "",
         category.trim(),
         eventDate,
         eventTime || null,
         location.trim(),
         numericPrice,
-        imageUrl?.trim() || null,
+        typeof imageUrl === "string" && imageUrl.trim()
+          ? imageUrl.trim()
+          : null,
       ]
     );
 
@@ -107,7 +132,13 @@ export async function POST(request: Request) {
     console.error("Events POST error:", error);
 
     return NextResponse.json(
-      { success: false, message: "Failed to create event" },
+      {
+        success: false,
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to create event.",
+      },
       { status: 500 }
     );
   }
